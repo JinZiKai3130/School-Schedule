@@ -1,0 +1,8 @@
+# 本机敏感数据（账号密码、浏览器配置、调试快照）——勿提交
+accounts.json
+.browser_profile/
+debug/
+
+# Python
+__pycache__/
+*.pyc

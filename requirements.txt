@@ -1,0 +1,11 @@
+# 课表工具依赖
+# 安装：pip install -r requirements.txt
+# 然后：python -m playwright install chromium
+# Linux 还需（要 sudo）：sudo python -m playwright install-deps chromium
+
+flask>=3.0
+playwright>=1.40
+# 以下用于解析 PDF 并写入 schedule.html（update.py）
+pymupdf>=1.24
+# 自动识别 jAccount 登录验证码（可选；不装则回退人工输入）
+ddddocr>=1.4

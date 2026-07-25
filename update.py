@@ -73,8 +73,25 @@ COLOR_RULES = [
 ]
 DEFAULT_COLOR = "#94a3b8"
 
-# 默认学期起始日（周一），用于计算“第几周”。实际以 schedule.html 中保留的值为准。
+# 默认学期起始日（周一），用于计算“第几周”。已知学期见下方 SEMESTER_STARTS 映射。
 DEFAULT_SEMESTER_START = "2026-09-07T00:00:00"
+
+# 各学期的实际开学日（周一）。PDF 学期标签命中即用此日期计算“第几周”。
+SEMESTER_STARTS = {
+    "2025-2026-3": "2026-07-06T00:00:00",
+    "2026-2027-1": "2026-09-14T00:00:00",
+}
+
+
+def semester_tag(meta_sem):
+    """把 '2025-2026学年第3学期' 归一成 '2025-2026-3'。"""
+    m = re.search(r"(\d{4})\s*-\s*(\d{4})\s*学年\s*第\s*(\d+)\s*学期", meta_sem or "")
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    m = re.search(r"(\d{4})-(\d{4})\D+(\d+)", meta_sem or "")
+    if m:
+        return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
+    return ""
 
 
 # ============ HTML 中不变的 CSS / body / JS 函数（模板） ============
@@ -303,7 +320,7 @@ CSS_TEXT = """  :root {
   }"""
 
 BODY_TEXT = """  <div class="header">
-    <h1 class="title">我的课程表</h1>
+    <h1 class="title">__TITLE__</h1>
     <div class="date-box">
       <div class="date-line" id="dateLine">—</div>
       <div class="week-line">当前周数 <span class="week-badge" id="weekBadge">—</span></div>
@@ -537,9 +554,13 @@ def extract_meta(text):
     m = re.search(r"(\d{4}-\d{4}学年第\d学期)", text)
     if m:
         meta["semester"] = m.group(1)
-    m = re.search(r"([\u4e00-\u9fff]{2,4})课表", text)
+    m = re.search(r"([\u4e00-\u9fff]{2,4})的课表", text)
     if m:
         meta["student"] = m.group(1)
+    else:
+        m = re.search(r"([\u4e00-\u9fff]{2,4})\s*课表", text)
+        if m:
+            meta["student"] = m.group(1)
     m = re.search(r"学号[：:]\s*(\d+)", text)
     if m:
         meta["sid"] = m.group(1)
@@ -821,8 +842,10 @@ def extract_semester_start(html):
 def build_html(existing, courses, meta, semester_start):
     script = generate_script(courses, meta, semester_start)
     footer = generate_footer(meta)
+    student = meta.get("student", "")
+    title = (student + "的课表") if student else "我的课程表"
     if existing:
-        # 同步更新 <style>、<script>、footer，保证 CSS/逻辑变更能写入已存在的 schedule.html
+        # 同步更新 <style>、<script>、<h1.title>、footer，保证 CSS/逻辑/姓名变更写入已存在的 schedule.html
         html = re.sub(
             r"<style>[\s\S]*?</style>",
             "<style>\n" + CSS_TEXT + "\n</style>",
@@ -832,6 +855,12 @@ def build_html(existing, courses, meta, semester_start):
         html = re.sub(
             r"<script>[\s\S]*?</script>",
             "<script>\n" + script + "\n</script>",
+            html,
+            count=1,
+        )
+        html = re.sub(
+            r'(<h1 class="title">)[\s\S]*?(</h1>)',
+            lambda m: m.group(1) + title + m.group(2),
             html,
             count=1,
         )
@@ -850,7 +879,7 @@ def build_html(existing, courses, meta, semester_start):
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n"
         "<title>课程表</title>\n<style>\n" + CSS_TEXT + "\n</style>\n</head>\n<body>\n"
     )
-    body = BODY_TEXT.replace("__FOOTER__", footer).replace("__SCRIPT__", script)
+    body = BODY_TEXT.replace("__FOOTER__", footer).replace("__SCRIPT__", script).replace("__TITLE__", title)
     return head + body
 
 
@@ -877,7 +906,10 @@ def main():
         with open(html_path, "r", encoding="utf-8") as f:
             existing = f.read()
 
-    semester_start = (extract_semester_start(existing) if existing else None) or DEFAULT_SEMESTER_START
+    # 学期起始日：已知学期映射优先；否则沿用 schedule.html 已有值；最后用默认值
+    existing_start = extract_semester_start(existing) if existing else None
+    tag = semester_tag(meta.get("semester", ""))
+    semester_start = SEMESTER_STARTS.get(tag) or existing_start or DEFAULT_SEMESTER_START
     html = build_html(existing, courses, meta, semester_start)
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(html)

@@ -115,6 +115,10 @@
     vertical-align: top;
   }
 
+  /* 每节固定行高，rowspan=N 的合并格高度 = N × 行高，于是 3 节连排比 2 节更长 */
+  tbody tr { height: 64px; }
+  tbody td { position: relative; }
+
   thead th {
     background: #1e293b;
     color: #fff;
@@ -137,21 +141,29 @@
     font-size: 13px;
     color: var(--muted);
     padding: 10px 6px;
+    vertical-align: middle;
   }
 
   .time-label .sect { display: block; color: var(--text); }
   .time-label .range { font-weight: 500; font-size: 12px; }
 
+  /* 用绝对定位填满 td（百分比高度在表格单元格内不可靠），使卡片随 rowspan 变高 */
   .cell {
-    padding: 8px;
-    min-height: 78px;
-    height: 100%;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    padding: 6px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
     border-radius: 10px;
     padding: 10px 8px;
-    height: 100%;
     text-align: left;
     border-left: 4px solid var(--c, #cbd5e1);
     background: var(--bg-tint, #f8fafc);
@@ -184,7 +196,8 @@
   .card.active .meta { color: rgba(255,255,255,0.9); }
 
   .countdown {
-    margin-top: 8px;
+    margin-top: auto;
+    align-self: flex-start;
     font-size: 12px;
     font-weight: 700;
     background: rgba(255,255,255,0.22);
@@ -199,9 +212,12 @@
   }
 
   .empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     color: #cbd5e1;
     font-size: 13px;
-    padding: 18px 0;
   }
 
   .footer {
@@ -228,7 +244,7 @@
     <table id="scheduleTable"></table>
   </div>
 
-  <div class="footer">当前正在进行的课程会高亮显示并倒计时。占位数据仅供演示。</div>
+  <div class="footer">当前正在进行的课程会高亮显示并倒计时。 · 数据来源：李泽诚(2026-2027学年第1学期)课表 · 学号 525120910120 · 打印时间 2026-07-25</div>
 
 <script>
   // 学期起始日（周一）。据此计算"第几周"
@@ -236,68 +252,156 @@
 
   // 科目 -> 颜色
   const SUBJECT_COLORS = {
-    '高等数学': '#3b82f6', // blue
-    '英语':     '#ef4444', // red
-    '物理':     '#22c55e', // green
-    '程序设计': '#a855f7', // purple
-    '化学':     '#f97316', // orange
-    '体育':     '#14b8a6'  // teal
+    '中级宏观经济学': '#94a3b8',
+    '并行与分布式程序设计': '#a855f7',
+    '英语经典名作赏析': '#ef4444',
+    '人工智能与商业分析': '#a855f7',
+    '中级微观经济学': '#94a3b8',
+    '金融科技概论': '#94a3b8',
+    '商务统计学': '#3b82f6',
+    '形势与政策': '#e11d48',
+    '离散数学': '#a855f7',
+    '会计学': '#94a3b8',
+    '辐射及应用': '#94a3b8',
+    '室内高尔夫': '#94a3b8',
+    '习近平新时代中国特色社会主义思想概论': '#e11d48'
   };
 
   // 时间段：节次 + 起止时间
   const TIME_SLOTS = [
-    { sect: '1-2节', start: '08:00', end: '09:35' },
-    { sect: '3-4节', start: '10:05', end: '11:40' },
-    { sect: '5-6节', start: '14:00', end: '15:35' },
-    { sect: '7-8节', start: '16:00', end: '17:35' },
-    { sect: '9-10节', start: '19:00', end: '20:35' }
+    { sect: '第1节', start: '08:00', end: '08:45' },
+    { sect: '第2节', start: '08:55', end: '09:40' },
+    { sect: '第3节', start: '10:00', end: '10:45' },
+    { sect: '第4节', start: '10:55', end: '11:40' },
+    { sect: '第5节', start: '12:00', end: '12:45' },
+    { sect: '第6节', start: '12:55', end: '13:40' },
+    { sect: '第7节', start: '14:00', end: '14:45' },
+    { sect: '第8节', start: '14:55', end: '15:40' },
+    { sect: '第9节', start: '16:00', end: '16:45' },
+    { sect: '第10节', start: '16:55', end: '17:40' },
+    { sect: '第11节', start: '18:00', end: '18:45' },
+    { sect: '第12节', start: '18:55', end: '19:40' },
+    { sect: '第13节', start: '20:00', end: '20:45' },
+    { sect: '第14节', start: '20:55', end: '21:40' }
   ];
 
-  const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六'];
+  const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-  // 占位课程数据：键 = 周几(1=周一 ... 6=周六)，值 = 各时间段的课
+  // 课程数据（来源：李泽诚课表 · 2026-2027学年第1学期）
+  // 键 = 周几(1=周一 ... 7=周日)，值 = 各节次的格；每格为 null 或 { span, courses: [...] }
+  // 同一时段的多门课（如单双周交替）共享一格；courses 每项含 name/room/teacher/weeks/sect/start/end
   const schedule = {
     1: [ // 周一
-      { name: '高等数学', room: 'A楼101' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
+      { span: 3, courses: [{ name: '中级宏观经济学', room: '东中院2-403', teacher: '徐玏', weeks: '1-16周', sect: '1-3节', start: '08:00', end: '10:45' }] },
+      null,
+      null,
+      null,
+      null,
+      null,
+      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '7-8节', start: '14:00', end: '15:40' }] },
+      null,
+      { span: 2, courses: [{ name: '英语经典名作赏析', room: '东中院1-202', teacher: '李宏德', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+      null,
+      { span: 3, courses: [{ name: '人工智能与商业分析', room: '东中院4-303', teacher: '刘佳璐', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
+      null,
       null,
       null
     ],
     2: [ // 周二
-      { name: '英语',     room: 'B楼202' },
-      { name: '程序设计', room: 'D楼404' },
-      { name: '高等数学', room: 'A楼101' },
+      { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '1-2节', start: '08:00', end: '09:40' }] },
+      null,
+      { span: 2, courses: [{ name: '金融科技概论', room: '上院301', teacher: '张澄宇', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+      null,
+      null,
+      null,
+      null,
+      null,
+      { span: 2, courses: [{ name: '商务统计学', room: '东中院4-203', teacher: '罗俊', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+      null,
+      null,
+      null,
       null,
       null
     ],
     3: [ // 周三
-      { name: '高等数学', room: 'A楼101' },
-      { name: '化学',     room: 'E楼505' },
       null,
-      { name: '体育',     room: '体育馆' },
+      null,
+      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+      null,
+      null,
+      null,
+      null,
+      null,
+      { span: 2, courses: [{ name: '形势与政策', room: '东中院2-206', teacher: '韩红蕊', weeks: '3周,7周,11周,15周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+      null,
+      { span: 3, courses: [{ name: '离散数学', room: '东中院1-108', teacher: '赖奕甫', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
+      null,
+      null,
       null
     ],
     4: [ // 周四
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
-      { name: '程序设计', room: 'D楼404' },
+      null,
+      null,
+      { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+      null,
+      null,
+      { span: 3, courses: [{ name: '会计学', room: '上院101', teacher: '石桂峰', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
+      null,
+      null,
+      null,
+      null,
+      { span: 2, courses: [{ name: '辐射及应用', room: '上院104', teacher: '王德忠,聂保杰', weeks: '1-16周', sect: '11-12节', start: '18:00', end: '19:40' }] },
+      null,
       null,
       null
     ],
     5: [ // 周五
-      { name: '高等数学', room: 'A楼101' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
+      null,
+      null,
+      { span: 2, courses: [{ name: '室内高尔夫', room: '未排地点', teacher: '杨光', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+      null,
+      null,
+      { span: 3, courses: [{ name: '习近平新时代中国特色社会主义思想概论', room: '东上院115', teacher: '黄琳', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
       null,
       null
     ],
-    6: [ // 周六（占位，便于周末演示高亮）
-      { name: '程序设计', room: 'D楼404' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '高等数学', room: 'A楼101' },
-      { name: '物理',     room: 'C楼303' },
-      { name: '化学',     room: 'E楼505' }
+    6: [ // 周六
+      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '不排教室', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '1-2节', start: '08:00', end: '09:40' }] },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    7: [ // 周日
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
     ]
   };
 
@@ -308,9 +412,9 @@
     return h * 60 + m;
   }
   function todayDayIndex() {
-    // JS: 0=周日..6=周六。返回 1..6 (周一..周六)，周日返回 -1
+    // JS: 0=周日..6=周六。返回 1..7 (周一..周日)
     const d = new Date().getDay();
-    return d === 0 ? -1 : d;
+    return d === 0 ? 7 : d;
   }
   function semesterWeek() {
     const now = new Date();
@@ -350,6 +454,10 @@
     DAY_NAMES.forEach(n => html += `<th>${n}</th>`);
     html += '</tr></thead><tbody>';
 
+    // covered[day] = 该列上方还有几行被 rowspan 覆盖（这些行不输出 <td>）
+    const covered = {};
+    for (let d = 1; d <= 7; d++) covered[d] = 0;
+
     TIME_SLOTS.forEach((slot, rowIdx) => {
       html += '<tr>';
       html += `<td class="time-col"><div class="time-label">
@@ -357,21 +465,33 @@
         <span class="range">${slot.start}-${slot.end}</span>
       </div></td>`;
 
-      for (let day = 1; day <= 6; day++) {
-        const cls = (schedule[day] && schedule[day][rowIdx]) || null;
-        html += `<td><div class="cell">`;
-        if (cls) {
-          const color = SUBJECT_COLORS[cls.name] || '#94a3b8';
-          html += `<div class="card" data-day="${day}" data-row="${rowIdx}"
-                       style="--c:${color};--bg-tint:${color}1a">
-            <div class="name">${cls.name}</div>
-            <div class="meta">${cls.room}<br>${slot.start}-${slot.end}</div>
-            <div class="countdown" hidden></div>
-          </div>`;
-        } else {
-          html += `<div class="empty">—</div>`;
+      for (let day = 1; day <= 7; day++) {
+        if (covered[day] > 0) {
+          covered[day]--;
+          continue;  // 本格已被上方的 rowspan 合并，不输出 <td>
         }
-        html += `</div></td>`;
+        const cell = (schedule[day] && schedule[day][rowIdx]) || null;
+        if (cell && cell.courses && cell.courses.length) {
+          const span = cell.span || 1;
+          covered[day] = span - 1;
+          html += `<td rowspan="${span}"><div class="cell">`;
+          cell.courses.forEach((cls, idx) => {
+            const color = SUBJECT_COLORS[cls.name] || '#94a3b8';
+            const metaLines = [];
+            if (cls.room) metaLines.push(cls.room);
+            if (cls.teacher) metaLines.push(cls.teacher);
+            if (cls.weeks) metaLines.push(cls.weeks);
+            html += `<div class="card" data-day="${day}" data-row="${rowIdx}" data-idx="${idx}"
+                         style="--c:${color};--bg-tint:${color}1a">
+              <div class="name">${cls.name}</div>
+              <div class="meta">${metaLines.join('<br>')}</div>
+              <div class="countdown" hidden></div>
+            </div>`;
+          });
+          html += `</div></td>`;
+        } else {
+          html += `<td><div class="cell"><div class="empty">—</div></div></td>`;
+        }
       }
       html += '</tr>';
     });
@@ -388,30 +508,33 @@
     document.querySelectorAll('.card').forEach(card => {
       const day = Number(card.dataset.day);
       const row = Number(card.dataset.row);
+      const idx = Number(card.dataset.idx);
       const slot = TIME_SLOTS[row];
-      const startMin = toMinutes(slot.start);
-      const endMin = toMinutes(slot.end);
-
+      const cell = (schedule[day] && schedule[day][row]) || null;
+      const cls = (cell && cell.courses && cell.courses[idx]) || null;
       const cdEl = card.querySelector('.countdown');
       const isToday = (day === today);
-      const inSession = isToday && nowMin >= startMin && nowMin <= endMin;
+      let inSession = false, endMin = 0;
+      if (cls) {
+        const startMin = toMinutes(cls.start || slot.start);
+        endMin = toMinutes(cls.end || slot.end);
+        inSession = isToday && nowMin >= startMin && nowMin <= endMin;
+      }
 
       if (inSession) {
         card.classList.add('active');
-        const remainMin = endMin - nowMin;
-        const remainSec = 60 - now.getSeconds();
-        if (remainMin <= 0) {
-          cdEl.textContent = '即将下课';
-        } else {
-          cdEl.textContent = `还有 ${remainMin} 分钟下课`;
-          if (remainSec === 60 || remainSec === 0) {
-            // 整分钟，无需额外处理
+        if (cdEl) {
+          const remainMin = endMin - nowMin;
+          if (remainMin <= 0) {
+            cdEl.textContent = '即将下课';
+          } else {
+            cdEl.textContent = `还有 ${remainMin} 分钟下课`;
           }
+          cdEl.hidden = false;
         }
-        cdEl.hidden = false;
       } else {
         card.classList.remove('active');
-        cdEl.hidden = true;
+        if (cdEl) cdEl.hidden = true;
       }
     });
   }

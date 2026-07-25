@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>课程表</title>
+<title>叶博文 · 课程表</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -42,6 +42,13 @@
     background-clip: text;
     color: transparent;
     margin: 0;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 500;
   }
 
   .date-box {
@@ -144,7 +151,7 @@
 
   .cell {
     padding: 8px;
-    min-height: 78px;
+    min-height: 96px;
     height: 100%;
   }
 
@@ -162,13 +169,14 @@
     font-weight: 700;
     font-size: 14px;
     color: var(--c, var(--text));
+    line-height: 1.3;
   }
 
   .card .meta {
     font-size: 12px;
     color: var(--muted);
     margin-top: 4px;
-    line-height: 1.4;
+    line-height: 1.5;
   }
 
   /* Active (in-session) class */
@@ -215,7 +223,10 @@
 </head>
 <body>
   <div class="header">
-    <h1 class="title">我的课程表</h1>
+    <div>
+      <h1 class="title">叶博文 · 课程表</h1>
+      <div class="subtitle">2026-2027 学年第 1 学期 · 闵行校区</div>
+    </div>
     <div class="date-box">
       <div class="date-line" id="dateLine">—</div>
       <div class="week-line">当前周数 <span class="week-badge" id="weekBadge">—</span></div>
@@ -228,76 +239,71 @@
     <table id="scheduleTable"></table>
   </div>
 
-  <div class="footer">当前正在进行的课程会高亮显示并倒计时。占位数据仅供演示。</div>
+  <div class="footer">学期起始：2026 年 9 月 7 日（周一）· 当前正在进行的课程会高亮显示并倒计时</div>
 
 <script>
-  // 学期起始日（周一）。据此计算"第几周"
-  const SEMESTER_START = new Date('2026-07-20T00:00:00');
+  // 学期起始日（周一）。据此计算"第几周"，可按实际开学日期修改
+  const SEMESTER_START = new Date('2026-09-07T00:00:00');
 
   // 科目 -> 颜色
   const SUBJECT_COLORS = {
-    '高等数学': '#3b82f6', // blue
-    '英语':     '#ef4444', // red
-    '物理':     '#22c55e', // green
-    '程序设计': '#a855f7', // purple
-    '化学':     '#f97316', // orange
-    '体育':     '#14b8a6'  // teal
+    '物理学引论（荣誉）II':              '#22c55e', // green
+    '概率论':                            '#3b82f6', // blue
+    '计算机体系结构':                    '#a855f7', // purple
+    '乒乓球':                            '#f97316', // orange
+    '最优化方法':                        '#6366f1', // indigo
+    '物理学实验（2）':                   '#14b8a6', // teal
+    '学子讲坛（3）':                     '#ec4899', // pink
+    '形势与政策':                        '#64748b', // slate
+    '编译器课程设计':                    '#8b5cf6', // violet
+    '习近平新时代中国特色社会主义思想概论': '#ef4444', // red
+    '生命科学发展史':                    '#10b981'  // emerald
   };
 
-  // 时间段：节次 + 起止时间
+  // 时间段：节次 + 起止时间（SJTU 闵行校区参考时间）
   const TIME_SLOTS = [
-    { sect: '1-2节', start: '08:00', end: '09:35' },
-    { sect: '3-4节', start: '10:05', end: '11:40' },
-    { sect: '5-6节', start: '14:00', end: '15:35' },
-    { sect: '7-8节', start: '16:00', end: '17:35' },
-    { sect: '9-10节', start: '19:00', end: '20:35' }
+    { sect: '1-2节',  start: '08:00', end: '09:35' },
+    { sect: '3-4节',  start: '10:05', end: '11:40' },
+    { sect: '6-8节',  start: '14:00', end: '16:40' },
+    { sect: '9-10节', start: '18:00', end: '19:40' },
+    { sect: '11-13节',start: '19:30', end: '22:05' }
   ];
 
-  const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六'];
+  const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五'];
 
-  // 占位课程数据：键 = 周几(1=周一 ... 6=周六)，值 = 各时间段的课
+  // 课程数据：键 = 周几(1=周一 ... 5=周五)，值 = 各时间段(对应 TIME_SLOTS 下标)的课
+  // 跨多节次的课放在其起始节次所在的行，完整节次范围见 time 字段
   const schedule = {
     1: [ // 周一
-      { name: '高等数学', room: 'A楼101' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
-      null,
-      null
+      { name: '物理学引论（荣誉）II', room: '东中院3-104', teacher: '王世勇',     weeks: '1-16周',      time: '1-2节',  start: '08:00', end: '09:35' },
+      { name: '概率论',               room: '东中院4-401', teacher: '张驰豪',     weeks: '1-16周',      time: '3-4节',  start: '10:05', end: '11:40' },
+      { name: '最优化方法',           room: '东上院102',  teacher: '江波, 杨宽',  weeks: '1-16周',      time: '6-8节',  start: '14:00', end: '16:40' },
+      { name: '形势与政策',           room: '东中院1-107', teacher: '宋阳',       weeks: '4,8,12,15周', time: '9-10节', start: '18:00', end: '19:40' },
+      { name: '习近平新时代中国特色社会主义思想概论', room: '东上院102',  teacher: '张玲',       weeks: '1-16周',      time: '11-13节',start: '19:30', end: '22:05' }
     ],
     2: [ // 周二
-      { name: '英语',     room: 'B楼202' },
-      { name: '程序设计', room: 'D楼404' },
-      { name: '高等数学', room: 'A楼101' },
-      null,
-      null
+      { name: '概率论',               room: '东中院4-401', teacher: '张驰豪',     weeks: '1-16周',      time: '1-2节',  start: '08:00', end: '09:35' },
+      { name: '物理学引论（荣誉）II',  room: '东中院3-104', teacher: '王世勇',     weeks: '1-16周',      time: '3-4节',  start: '10:05', end: '11:40' },
+      { name: '物理学实验（2）',      room: '不排教室',     teacher: '叶曦',       weeks: '2-16周',      time: '6-9节',  start: '14:00', end: '17:30' },
+      { name: '编译器课程设计',       room: '不排教室',     teacher: '俞勇',       weeks: '1-16周',      time: '9-10节', start: '18:00', end: '19:40' },
+      { name: '生命科学发展史',       room: '东中院4-102', teacher: '孟和',       weeks: '5-15周',      time: '11-13节',start: '19:30', end: '22:05' }
     ],
     3: [ // 周三
-      { name: '高等数学', room: 'A楼101' },
-      { name: '化学',     room: 'E楼505' },
+      { name: '物理学引论（荣誉）II', room: '东中院3-104', teacher: '王世勇',     weeks: '1-16周',      time: '1-2节',  start: '08:00', end: '09:35' },
+      { name: '乒乓球',               room: '未排地点',     teacher: '孔令轩',     weeks: '1-16周',      time: '3-4节',  start: '10:05', end: '11:40' },
+      { name: '学子讲坛（3）',        room: '光彪楼207',   teacher: '俞勇',       weeks: '1-16周',      time: '7-8节',  start: '14:55', end: '16:40' },
       null,
-      { name: '体育',     room: '体育馆' },
       null
     ],
     4: [ // 周四
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
-      { name: '程序设计', room: 'D楼404' },
+      { name: '计算机体系结构', room: '不排教室', teacher: '翁健', weeks: '1-16周', time: '1-4节', start: '08:00', end: '11:40' },
+      null,
+      null,
       null,
       null
     ],
     5: [ // 周五
-      { name: '高等数学', room: 'A楼101' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '物理',     room: 'C楼303' },
-      null,
-      null
-    ],
-    6: [ // 周六（占位，便于周末演示高亮）
-      { name: '程序设计', room: 'D楼404' },
-      { name: '英语',     room: 'B楼202' },
-      { name: '高等数学', room: 'A楼101' },
-      { name: '物理',     room: 'C楼303' },
-      { name: '化学',     room: 'E楼505' }
+      null, null, null, null, null
     ]
   };
 
@@ -308,9 +314,9 @@
     return h * 60 + m;
   }
   function todayDayIndex() {
-    // JS: 0=周日..6=周六。返回 1..6 (周一..周六)，周日返回 -1
+    // JS: 0=周日..6=周六。返回 1..7 (周一..周日)
     const d = new Date().getDay();
-    return d === 0 ? -1 : d;
+    return d === 0 ? 7 : d;
   }
   function semesterWeek() {
     const now = new Date();
@@ -318,6 +324,20 @@
     if (diff < 0) return 0;
     const days = diff / (1000 * 60 * 60 * 24);
     return Math.floor(days / 7) + 1;
+  }
+  // 判断当前周是否落在周次范围内，支持 "1-16周" / "2-16周" / "4,8,12,15周"
+  function weekInRange(week, str) {
+    if (!str) return true;
+    if (week <= 0) return false;
+    const cleaned = str.replace(/周\s*$/, '').trim();
+    if (cleaned.includes(',')) {
+      return cleaned.split(',').map(Number).includes(week);
+    }
+    const m = cleaned.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (m) {
+      return week >= Number(m[1]) && week <= Number(m[2]);
+    }
+    return Number(cleaned) === week;
   }
 
   // ---- 渲染表头 / 日期 / 周数 ----
@@ -357,15 +377,16 @@
         <span class="range">${slot.start}-${slot.end}</span>
       </div></td>`;
 
-      for (let day = 1; day <= 6; day++) {
+      for (let day = 1; day <= DAY_NAMES.length; day++) {
         const cls = (schedule[day] && schedule[day][rowIdx]) || null;
         html += `<td><div class="cell">`;
         if (cls) {
           const color = SUBJECT_COLORS[cls.name] || '#94a3b8';
+          const timeLabel = cls.time || `${slot.start}-${slot.end}`;
           html += `<div class="card" data-day="${day}" data-row="${rowIdx}"
                        style="--c:${color};--bg-tint:${color}1a">
             <div class="name">${cls.name}</div>
-            <div class="meta">${cls.room}<br>${slot.start}-${slot.end}</div>
+            <div class="meta">${cls.room}<br>${cls.teacher}<br>${timeLabel} · ${cls.weeks}</div>
             <div class="countdown" hidden></div>
           </div>`;
         } else {
@@ -384,29 +405,29 @@
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const today = todayDayIndex();
+    const week = semesterWeek();
 
     document.querySelectorAll('.card').forEach(card => {
       const day = Number(card.dataset.day);
       const row = Number(card.dataset.row);
-      const slot = TIME_SLOTS[row];
-      const startMin = toMinutes(slot.start);
-      const endMin = toMinutes(slot.end);
+      const cls = schedule[day] && schedule[day][row];
+      if (!cls) return;
+
+      const startMin = toMinutes(cls.start || TIME_SLOTS[row].start);
+      const endMin   = toMinutes(cls.end   || TIME_SLOTS[row].end);
 
       const cdEl = card.querySelector('.countdown');
-      const isToday = (day === today);
-      const inSession = isToday && nowMin >= startMin && nowMin <= endMin;
+      const isToday   = (day === today);
+      const inWeeks   = weekInRange(week, cls.weeks);
+      const inSession = isToday && inWeeks && nowMin >= startMin && nowMin <= endMin;
 
       if (inSession) {
         card.classList.add('active');
         const remainMin = endMin - nowMin;
-        const remainSec = 60 - now.getSeconds();
         if (remainMin <= 0) {
           cdEl.textContent = '即将下课';
         } else {
           cdEl.textContent = `还有 ${remainMin} 分钟下课`;
-          if (remainSec === 60 || remainSec === 0) {
-            // 整分钟，无需额外处理
-          }
         }
         cdEl.hidden = false;
       } else {

@@ -1,237 +1,281 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>课程表</title>
-<style>
-  :root {
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --border: #e2e8f0;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>叶博文 · 课程表</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
 
-  * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
-  body {
-    margin: 0;
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
-    color: var(--text);
-    padding: 24px;
-    min-height: 100vh;
-  }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
+      color: var(--text);
+      padding: 24px;
+      min-height: 100vh;
+    }
 
-  .header {
-    max-width: 1200px;
-    margin: 0 auto 24px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
 
-  .title {
-    font-size: 28px;
-    font-weight: 700;
-    background: linear-gradient(135deg, #6366f1, #8b5cf6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin: 0;
-  }
+    .title {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin: 0;
+    }
 
-  .date-box {
-    text-align: right;
-  }
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-weight: 500;
+    }
 
-  .date-line {
-    font-size: 16px;
-    font-weight: 600;
-  }
+    .date-box {
+      text-align: right;
+    }
 
-  .week-line {
-    font-size: 14px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
+    .date-line {
+      font-size: 16px;
+      font-weight: 600;
+    }
 
-  .week-badge {
-    display: inline-block;
-    background: #6366f1;
-    color: #fff;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 600;
-    margin-left: 6px;
-  }
+    .week-line {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
-  .legend {
-    max-width: 1200px;
-    margin: 0 auto 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    font-size: 13px;
-    color: var(--muted);
-  }
+    .week-badge {
+      display: inline-block;
+      background: #6366f1;
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
 
-  .legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
+    .legend {
+      max-width: 1200px;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
 
-  .legend i {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    display: inline-block;
-  }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-  .table-wrap {
-    max-width: 1200px;
-    margin: 0 auto;
-    overflow-x: auto;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    background: var(--card);
-  }
+    .legend i {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 760px;
-  }
+    .table-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow-x: auto;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      background: var(--card);
+    }
 
-  th, td {
-    border: 1px solid var(--border);
-    padding: 0;
-    text-align: center;
-    vertical-align: top;
-  }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
 
-  /* 每节固定行高，rowspan=N 的合并格高度 = N × 行高，于是 3 节连排比 2 节更长 */
-  tbody tr { height: 64px; }
-  tbody td { position: relative; }
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 0;
+      text-align: center;
+      vertical-align: top;
+    }
 
-  thead th {
-    background: #1e293b;
-    color: #fff;
-    font-weight: 600;
-    padding: 12px 8px;
-    font-size: 14px;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
+    /* 每节固定行高，rowspan=N 的合并格高度 = N × 行高，于是 3 节连排比 2 节更长 */
+    tbody tr {
+      height: 64px;
+    }
 
-  thead th.time-col {
-    width: 110px;
-    background: #334155;
-  }
+    tbody td {
+      position: relative;
+    }
 
-  tbody td.time-col {
-    background: #f8fafc;
-    font-weight: 600;
-    font-size: 13px;
-    color: var(--muted);
-    padding: 10px 6px;
-    vertical-align: middle;
-  }
+    thead th {
+      background: #1e293b;
+      color: #fff;
+      font-weight: 600;
+      padding: 12px 8px;
+      font-size: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
 
-  .time-label .sect { display: block; color: var(--text); }
-  .time-label .range { font-weight: 500; font-size: 12px; }
+    thead th.time-col {
+      width: 110px;
+      background: #334155;
+    }
 
-  /* 用绝对定位填满 td（百分比高度在表格单元格内不可靠），使卡片随 rowspan 变高 */
-  .cell {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    padding: 6px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
+    tbody td.time-col {
+      background: #f8fafc;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--muted);
+      padding: 10px 6px;
+      vertical-align: middle;
+    }
 
-  .card {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    border-radius: 10px;
-    padding: 10px 8px;
-    text-align: left;
-    border-left: 4px solid var(--c, #cbd5e1);
-    background: var(--bg-tint, #f8fafc);
-    transition: transform .2s ease, box-shadow .2s ease;
-  }
+    .time-label .sect {
+      display: block;
+      color: var(--text);
+    }
 
-  .card .name {
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--c, var(--text));
-  }
+    .time-label .range {
+      font-weight: 500;
+      font-size: 12px;
+    }
 
-  .card .meta {
-    font-size: 12px;
-    color: var(--muted);
-    margin-top: 4px;
-    line-height: 1.4;
-  }
+    /* 用绝对定位填满 td（百分比高度在表格单元格内不可靠），使卡片随 rowspan 变高 */
+    .cell {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 6px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
 
-  /* Active (in-session) class */
-  .card.active {
-    background: linear-gradient(135deg, var(--c, #6366f1), color-mix(in srgb, var(--c, #6366f1) 70%, #000));
-    color: #fff;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent),
-                0 8px 20px rgba(15, 23, 42, 0.25);
-    animation: pulse 1.6s ease-in-out infinite;
-  }
+    }
 
-  .card.active .name { color: #fff; }
-  .card.active .meta { color: rgba(255,255,255,0.9); }
+    .card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: left;
+      border-left: 4px solid var(--c, #cbd5e1);
+      background: var(--bg-tint, #f8fafc);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
 
-  .countdown {
-    margin-top: auto;
-    align-self: flex-start;
-    font-size: 12px;
-    font-weight: 700;
-    background: rgba(255,255,255,0.22);
-    padding: 3px 8px;
-    border-radius: 6px;
-    display: inline-block;
-  }
+    .card .name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--c, var(--text));
+      line-height: 1.3;
+    }
 
-  @keyframes pulse {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2px); }
-  }
+    .card .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
 
-  .empty {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #cbd5e1;
-    font-size: 13px;
-  }
+    /* Active (in-session) class */
+    .card.active {
+      background: linear-gradient(135deg, var(--c, #6366f1), color-mix(in srgb, var(--c, #6366f1) 70%, #000));
+      color: #fff;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 40%, transparent),
+        0 8px 20px rgba(15, 23, 42, 0.25);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
 
-  .footer {
-    max-width: 1200px;
-    margin: 16px auto 0;
-    font-size: 12px;
-    color: var(--muted);
-    text-align: center;
-  }
-</style>
+    .card.active .name {
+      color: #fff;
+    }
+
+    .card.active .meta {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .countdown {
+      margin-top: auto;
+      align-self: flex-start;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-2px);
+      }
+    }
+
+    .empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+
+    .footer {
+      max-width: 1200px;
+      margin: 16px auto 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
 </head>
+
 <body>
   <div class="header">
-    <h1 class="title">我的课程表</h1>
+    <div>
+      <h1 class="title">叶博文 · 课程表</h1>
+      <div class="subtitle">2026-2027 学年第 1 学期 · 闵行校区</div>
+    </div>
     <div class="date-box">
       <div class="date-line" id="dateLine">—</div>
       <div class="week-line">当前周数 <span class="week-badge" id="weekBadge">—</span></div>
@@ -246,307 +290,325 @@
 
   <div class="footer">当前正在进行的课程会高亮显示并倒计时。 · 数据来源：李泽诚(2026-2027学年第1学期)课表 · 学号 525120910120 · 打印时间 2026-07-25</div>
 
-<script>
-  // 学期起始日（周一）。据此计算"第几周"
-  const SEMESTER_START = new Date('2026-07-20T00:00:00');
 
-  // 科目 -> 颜色
-  const SUBJECT_COLORS = {
-    '中级宏观经济学': '#94a3b8',
-    '并行与分布式程序设计': '#a855f7',
-    '英语经典名作赏析': '#ef4444',
-    '人工智能与商业分析': '#a855f7',
-    '中级微观经济学': '#94a3b8',
-    '金融科技概论': '#94a3b8',
-    '商务统计学': '#3b82f6',
-    '形势与政策': '#e11d48',
-    '离散数学': '#a855f7',
-    '会计学': '#94a3b8',
-    '辐射及应用': '#94a3b8',
-    '室内高尔夫': '#94a3b8',
-    '习近平新时代中国特色社会主义思想概论': '#e11d48'
-  };
+  <script>
+    // 学期起始日（周一）。据此计算"第几周"，可按实际开学日期修改
+    const SEMESTER_START = new Date('2026-09-07T00:00:00');
 
-  // 时间段：节次 + 起止时间
-  const TIME_SLOTS = [
-    { sect: '第1节', start: '08:00', end: '08:45' },
-    { sect: '第2节', start: '08:55', end: '09:40' },
-    { sect: '第3节', start: '10:00', end: '10:45' },
-    { sect: '第4节', start: '10:55', end: '11:40' },
-    { sect: '第5节', start: '12:00', end: '12:45' },
-    { sect: '第6节', start: '12:55', end: '13:40' },
-    { sect: '第7节', start: '14:00', end: '14:45' },
-    { sect: '第8节', start: '14:55', end: '15:40' },
-    { sect: '第9节', start: '16:00', end: '16:45' },
-    { sect: '第10节', start: '16:55', end: '17:40' },
-    { sect: '第11节', start: '18:00', end: '18:45' },
-    { sect: '第12节', start: '18:55', end: '19:40' },
-    { sect: '第13节', start: '20:00', end: '20:45' },
-    { sect: '第14节', start: '20:55', end: '21:40' }
-  ];
+    // 科目 -> 颜色
+    const SUBJECT_COLORS = {
+      '中级宏观经济学': '#94a3b8',
+      '并行与分布式程序设计': '#a855f7',
+      '英语经典名作赏析': '#ef4444',
+      '人工智能与商业分析': '#a855f7',
+      '中级微观经济学': '#94a3b8',
+      '金融科技概论': '#94a3b8',
+      '商务统计学': '#3b82f6',
+      '形势与政策': '#e11d48',
+      '离散数学': '#a855f7',
+      '会计学': '#94a3b8',
+      '辐射及应用': '#94a3b8',
+      '室内高尔夫': '#94a3b8',
+      '习近平新时代中国特色社会主义思想概论': '#e11d48'
 
-  const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    };
 
-  // 课程数据（来源：李泽诚课表 · 2026-2027学年第1学期）
-  // 键 = 周几(1=周一 ... 7=周日)，值 = 各节次的格；每格为 null 或 { span, courses: [...] }
-  // 同一时段的多门课（如单双周交替）共享一格；courses 每项含 name/room/teacher/weeks/sect/start/end
-  const schedule = {
-    1: [ // 周一
-      { span: 3, courses: [{ name: '中级宏观经济学', room: '东中院2-403', teacher: '徐玏', weeks: '1-16周', sect: '1-3节', start: '08:00', end: '10:45' }] },
-      null,
-      null,
-      null,
-      null,
-      null,
-      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '7-8节', start: '14:00', end: '15:40' }] },
-      null,
-      { span: 2, courses: [{ name: '英语经典名作赏析', room: '东中院1-202', teacher: '李宏德', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
-      null,
-      { span: 3, courses: [{ name: '人工智能与商业分析', room: '东中院4-303', teacher: '刘佳璐', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
-      null,
-      null,
-      null
-    ],
-    2: [ // 周二
-      { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '1-2节', start: '08:00', end: '09:40' }] },
-      null,
-      { span: 2, courses: [{ name: '金融科技概论', room: '上院301', teacher: '张澄宇', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
-      null,
-      null,
-      null,
-      null,
-      null,
-      { span: 2, courses: [{ name: '商务统计学', room: '东中院4-203', teacher: '罗俊', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
-      null,
-      null,
-      null,
-      null,
-      null
-    ],
-    3: [ // 周三
-      null,
-      null,
-      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '3-4节', start: '10:00', end: '11:40' }] },
-      null,
-      null,
-      null,
-      null,
-      null,
-      { span: 2, courses: [{ name: '形势与政策', room: '东中院2-206', teacher: '韩红蕊', weeks: '3周,7周,11周,15周', sect: '9-10节', start: '16:00', end: '17:40' }] },
-      null,
-      { span: 3, courses: [{ name: '离散数学', room: '东中院1-108', teacher: '赖奕甫', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
-      null,
-      null,
-      null
-    ],
-    4: [ // 周四
-      null,
-      null,
-      { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
-      null,
-      null,
-      { span: 3, courses: [{ name: '会计学', room: '上院101', teacher: '石桂峰', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
-      null,
-      null,
-      null,
-      null,
-      { span: 2, courses: [{ name: '辐射及应用', room: '上院104', teacher: '王德忠,聂保杰', weeks: '1-16周', sect: '11-12节', start: '18:00', end: '19:40' }] },
-      null,
-      null,
-      null
-    ],
-    5: [ // 周五
-      null,
-      null,
-      { span: 2, courses: [{ name: '室内高尔夫', room: '未排地点', teacher: '杨光', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
-      null,
-      null,
-      { span: 3, courses: [{ name: '习近平新时代中国特色社会主义思想概论', room: '东上院115', teacher: '黄琳', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null
-    ],
-    6: [ // 周六
-      { span: 2, courses: [{ name: '并行与分布式程序设计', room: '不排教室', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '1-2节', start: '08:00', end: '09:40' }] },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null
-    ],
-    7: [ // 周日
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null
-    ]
-  };
+    // 时间段：节次 + 起止时间（SJTU 闵行校区参考时间）
+    const TIME_SLOTS = [
+      { sect: '第1节', start: '08:00', end: '08:45' },
+      { sect: '第2节', start: '08:55', end: '09:40' },
+      { sect: '第3节', start: '10:00', end: '10:45' },
+      { sect: '第4节', start: '10:55', end: '11:40' },
+      { sect: '第5节', start: '12:00', end: '12:45' },
+      { sect: '第6节', start: '12:55', end: '13:40' },
+      { sect: '第7节', start: '14:00', end: '14:45' },
+      { sect: '第8节', start: '14:55', end: '15:40' },
+      { sect: '第9节', start: '16:00', end: '16:45' },
+      { sect: '第10节', start: '16:55', end: '17:40' },
+      { sect: '第11节', start: '18:00', end: '18:45' },
+      { sect: '第12节', start: '18:55', end: '19:40' },
+      { sect: '第13节', start: '20:00', end: '20:45' },
+      { sect: '第14节', start: '20:55', end: '21:40' }
+    ];
 
-  // ---- 工具函数 ----
-  function pad(n) { return n < 10 ? '0' + n : '' + n; }
-  function toMinutes(hhmm) {
-    const [h, m] = hhmm.split(':').map(Number);
-    return h * 60 + m;
-  }
-  function todayDayIndex() {
-    // JS: 0=周日..6=周六。返回 1..7 (周一..周日)
-    const d = new Date().getDay();
-    return d === 0 ? 7 : d;
-  }
-  function semesterWeek() {
-    const now = new Date();
-    const diff = now - SEMESTER_START;
-    if (diff < 0) return 0;
-    const days = diff / (1000 * 60 * 60 * 24);
-    return Math.floor(days / 7) + 1;
-  }
+    const DAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-  // ---- 渲染表头 / 日期 / 周数 ----
-  function renderHeader() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth() + 1;
-    const d = now.getDate();
-    const wds = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
-    document.getElementById('dateLine').textContent =
-      `${y}年${m}月${d}日 ${wds[now.getDay()]}`;
+    // 课程数据（来源：李泽诚课表 · 2026-2027学年第1学期）
+    // 键 = 周几(1=周一 ... 7=周日)，值 = 各节次的格；每格为 null 或 { span, courses: [...] }
+    // 同一时段的多门课（如单双周交替）共享一格；courses 每项含 name/room/teacher/weeks/sect/start/end
+    const schedule = {
+      1: [ // 周一
+        { span: 3, courses: [{ name: '中级宏观经济学', room: '东中院2-403', teacher: '徐玏', weeks: '1-16周', sect: '1-3节', start: '08:00', end: '10:45' }] },
+        null,
+        null,
+        null,
+        null,
+        null,
+        { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '7-8节', start: '14:00', end: '15:40' }] },
+        null,
+        { span: 2, courses: [{ name: '英语经典名作赏析', room: '东中院1-202', teacher: '李宏德', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+        null,
+        { span: 3, courses: [{ name: '人工智能与商业分析', room: '东中院4-303', teacher: '刘佳璐', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
+        null,
+        null,
+        null
+      ],
+      2: [ // 周二
+        { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '1-2节', start: '08:00', end: '09:40' }] },
+        null,
+        { span: 2, courses: [{ name: '金融科技概论', room: '上院301', teacher: '张澄宇', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+        null,
+        null,
+        null,
+        null,
+        null,
+        { span: 2, courses: [{ name: '商务统计学', room: '东中院4-203', teacher: '罗俊', weeks: '1-16周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      3: [ // 周三
+        null,
+        null,
+        { span: 2, courses: [{ name: '并行与分布式程序设计', room: '下院413', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+        null,
+        null,
+        null,
+        null,
+        null,
+        { span: 2, courses: [{ name: '形势与政策', room: '东中院2-206', teacher: '韩红蕊', weeks: '3周,7周,11周,15周', sect: '9-10节', start: '16:00', end: '17:40' }] },
+        null,
+        { span: 3, courses: [{ name: '离散数学', room: '东中院1-108', teacher: '赖奕甫', weeks: '1-16周', sect: '11-13节', start: '18:00', end: '20:45' }] },
+        null,
+        null,
+        null
+      ],
+      4: [ // 周四
+        null,
+        null,
+        { span: 2, courses: [{ name: '中级微观经济学', room: '上院108', teacher: '钟根元', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+        null,
+        null,
+        { span: 3, courses: [{ name: '会计学', room: '上院101', teacher: '石桂峰', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
+        null,
+        null,
+        null,
+        null,
+        { span: 2, courses: [{ name: '辐射及应用', room: '上院104', teacher: '王德忠,聂保杰', weeks: '1-16周', sect: '11-12节', start: '18:00', end: '19:40' }] },
+        null,
+        null,
+        null
+      ],
+      5: [ // 周五
+        null,
+        null,
+        { span: 2, courses: [{ name: '室内高尔夫', room: '未排地点', teacher: '杨光', weeks: '1-16周', sect: '3-4节', start: '10:00', end: '11:40' }] },
+        null,
+        null,
+        { span: 3, courses: [{ name: '习近平新时代中国特色社会主义思想概论', room: '东上院115', teacher: '黄琳', weeks: '1-16周', sect: '6-8节', start: '12:55', end: '15:40' }] },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      6: [ // 周六
+        { span: 2, courses: [{ name: '并行与分布式程序设计', room: '不排教室', teacher: '宋卓然,梁晓峣', weeks: '1-8周', sect: '1-2节', start: '08:00', end: '09:40' }] },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      7: [ // 周日
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    };
 
-    const w = semesterWeek();
-    document.getElementById('weekBadge').textContent =
-      w > 0 ? `第 ${w} 周` : '未开学';
-  }
+    // ---- 工具函数 ----
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function toMinutes(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+    function todayDayIndex() {
+      // JS: 0=周日..6=周六。返回 1..7 (周一..周日)
+      const d = new Date().getDay();
+      return d === 0 ? 7 : d;
+    }
+    function semesterWeek() {
+      const now = new Date();
+      const diff = now - SEMESTER_START;
+      if (diff < 0) return 0;
+      const days = diff / (1000 * 60 * 60 * 24);
+      return Math.floor(days / 7) + 1;
+    }
+    // 判断当前周是否落在周次范围内，支持 "1-16周" / "2-16周" / "4,8,12,15周"
+    function weekInRange(week, str) {
+      if (!str) return true;
+      if (week <= 0) return false;
+      const cleaned = str.replace(/周\s*$/, '').trim();
+      if (cleaned.includes(',')) {
+        return cleaned.split(',').map(Number).includes(week);
+      }
+      const m = cleaned.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) {
+        return week >= Number(m[1]) && week <= Number(m[2]);
+      }
+      return Number(cleaned) === week;
+    }
 
-  function renderLegend() {
-    const box = document.getElementById('legend');
-    box.innerHTML = Object.entries(SUBJECT_COLORS)
-      .map(([name, c]) => `<span><i style="background:${c}"></i>${name}</span>`)
-      .join('');
-  }
+    // ---- 渲染表头 / 日期 / 周数 ----
+    function renderHeader() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const wds = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      document.getElementById('dateLine').textContent =
+        `${y}年${m}月${d}日 ${wds[now.getDay()]}`;
 
-  // ---- 渲染课表 ----
-  function renderTable() {
-    const table = document.getElementById('scheduleTable');
-    let html = '<thead><tr>';
-    html += '<th class="time-col">时间</th>';
-    DAY_NAMES.forEach(n => html += `<th>${n}</th>`);
-    html += '</tr></thead><tbody>';
+      const w = semesterWeek();
+      document.getElementById('weekBadge').textContent =
+        w > 0 ? `第 ${w} 周` : '未开学';
+    }
 
-    // covered[day] = 该列上方还有几行被 rowspan 覆盖（这些行不输出 <td>）
-    const covered = {};
-    for (let d = 1; d <= 7; d++) covered[d] = 0;
+    function renderLegend() {
+      const box = document.getElementById('legend');
+      box.innerHTML = Object.entries(SUBJECT_COLORS)
+        .map(([name, c]) => `<span><i style="background:${c}"></i>${name}</span>`)
+        .join('');
+    }
 
-    TIME_SLOTS.forEach((slot, rowIdx) => {
-      html += '<tr>';
-      html += `<td class="time-col"><div class="time-label">
+    // ---- 渲染课表 ----
+    function renderTable() {
+      const table = document.getElementById('scheduleTable');
+      let html = '<thead><tr>';
+      html += '<th class="time-col">时间</th>';
+      DAY_NAMES.forEach(n => html += `<th>${n}</th>`);
+      html += '</tr></thead><tbody>';
+
+      // covered[day] = 该列上方还有几行被 rowspan 覆盖（这些行不输出 <td>）
+      const covered = {};
+      for (let d = 1; d <= 7; d++) covered[d] = 0;
+
+      TIME_SLOTS.forEach((slot, rowIdx) => {
+        html += '<tr>';
+        html += `<td class="time-col"><div class="time-label">
         <span class="sect">${slot.sect}</span>
         <span class="range">${slot.start}-${slot.end}</span>
       </div></td>`;
 
-      for (let day = 1; day <= 7; day++) {
-        if (covered[day] > 0) {
-          covered[day]--;
-          continue;  // 本格已被上方的 rowspan 合并，不输出 <td>
-        }
-        const cell = (schedule[day] && schedule[day][rowIdx]) || null;
-        if (cell && cell.courses && cell.courses.length) {
-          const span = cell.span || 1;
-          covered[day] = span - 1;
-          html += `<td rowspan="${span}"><div class="cell">`;
-          cell.courses.forEach((cls, idx) => {
-            const color = SUBJECT_COLORS[cls.name] || '#94a3b8';
-            const metaLines = [];
-            if (cls.room) metaLines.push(cls.room);
-            if (cls.teacher) metaLines.push(cls.teacher);
-            if (cls.weeks) metaLines.push(cls.weeks);
-            html += `<div class="card" data-day="${day}" data-row="${rowIdx}" data-idx="${idx}"
+        for (let day = 1; day <= 7; day++) {
+          if (covered[day] > 0) {
+            covered[day]--;
+            continue;  // 本格已被上方的 rowspan 合并，不输出 <td>
+          }
+          const cell = (schedule[day] && schedule[day][rowIdx]) || null;
+          if (cell && cell.courses && cell.courses.length) {
+            const span = cell.span || 1;
+            covered[day] = span - 1;
+            html += `<td rowspan="${span}"><div class="cell">`;
+            cell.courses.forEach((cls, idx) => {
+              const color = SUBJECT_COLORS[cls.name] || '#94a3b8';
+              const metaLines = [];
+              if (cls.room) metaLines.push(cls.room);
+              if (cls.teacher) metaLines.push(cls.teacher);
+              if (cls.weeks) metaLines.push(cls.weeks);
+              html += `<div class="card" data-day="${day}" data-row="${rowIdx}" data-idx="${idx}"
                          style="--c:${color};--bg-tint:${color}1a">
               <div class="name">${cls.name}</div>
               <div class="meta">${metaLines.join('<br>')}</div>
               <div class="countdown" hidden></div>
             </div>`;
-          });
-          html += `</div></td>`;
-        } else {
-          html += `<td><div class="cell"><div class="empty">—</div></div></td>`;
-        }
-      }
-      html += '</tr>';
-    });
-    html += '</tbody>';
-    table.innerHTML = html;
-  }
-
-  // ---- 高亮当前正在进行的课并倒计时 ----
-  function updateActive() {
-    const now = new Date();
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const today = todayDayIndex();
-
-    document.querySelectorAll('.card').forEach(card => {
-      const day = Number(card.dataset.day);
-      const row = Number(card.dataset.row);
-      const idx = Number(card.dataset.idx);
-      const slot = TIME_SLOTS[row];
-      const cell = (schedule[day] && schedule[day][row]) || null;
-      const cls = (cell && cell.courses && cell.courses[idx]) || null;
-      const cdEl = card.querySelector('.countdown');
-      const isToday = (day === today);
-      let inSession = false, endMin = 0;
-      if (cls) {
-        const startMin = toMinutes(cls.start || slot.start);
-        endMin = toMinutes(cls.end || slot.end);
-        inSession = isToday && nowMin >= startMin && nowMin <= endMin;
-      }
-
-      if (inSession) {
-        card.classList.add('active');
-        if (cdEl) {
-          const remainMin = endMin - nowMin;
-          if (remainMin <= 0) {
-            cdEl.textContent = '即将下课';
+            });
+            html += `</div></td>`;
           } else {
-            cdEl.textContent = `还有 ${remainMin} 分钟下课`;
+            html += `<td><div class="cell"><div class="empty">—</div></div></td>`;
           }
-          cdEl.hidden = false;
         }
-      } else {
-        card.classList.remove('active');
-        if (cdEl) cdEl.hidden = true;
-      }
-    });
-  }
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
 
-  // ---- 初始化 ----
-  renderHeader();
-  renderLegend();
-  renderTable();
-  updateActive();
-  setInterval(updateActive, 1000);
-  // 每分钟刷新一次表头（防止跨日/跨分钟时信息过期）
-  setInterval(renderHeader, 60000);
-</script>
+    // ---- 高亮当前正在进行的课并倒计时 ----
+    function updateActive() {
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const today = todayDayIndex();
+      const week = semesterWeek();
+
+      document.querySelectorAll('.card').forEach(card => {
+        const day = Number(card.dataset.day);
+        const row = Number(card.dataset.row);
+        const idx = Number(card.dataset.idx);
+        const slot = TIME_SLOTS[row];
+        const cell = (schedule[day] && schedule[day][row]) || null;
+        const cls = (cell && cell.courses && cell.courses[idx]) || null;
+        const cdEl = card.querySelector('.countdown');
+        const isToday = (day === today);
+        let inSession = false, endMin = 0;
+        if (cls) {
+          const startMin = toMinutes(cls.start || slot.start);
+          endMin = toMinutes(cls.end || slot.end);
+          inSession = isToday && nowMin >= startMin && nowMin <= endMin;
+        }
+
+        if (inSession) {
+          card.classList.add('active');
+          if (cdEl) {
+            const remainMin = endMin - nowMin;
+            if (remainMin <= 0) {
+              cdEl.textContent = '即将下课';
+            } else {
+              cdEl.textContent = `还有 ${remainMin} 分钟下课`;
+            }
+            cdEl.hidden = false;
+          }
+        } else {
+          card.classList.remove('active');
+          if (cdEl) cdEl.hidden = true;
+        }
+      });
+    }
+
+    // ---- 初始化 ----
+    renderHeader();
+    renderLegend();
+    renderTable();
+    updateActive();
+    setInterval(updateActive, 1000);
+    // 每分钟刷新一次表头（防止跨日/跨分钟时信息过期）
+    setInterval(renderHeader, 60000);
+  </script>
 </body>
+
 </html>

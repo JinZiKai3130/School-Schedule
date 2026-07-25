@@ -1,0 +1,52 @@
+{
+  "name": "sjtu-class-notify",
+  "version": "1.0.0",
+  "description": "Always-on-top desktop schedule reminder for SJTU students. Import a class-schedule PDF, parse it, and get notified before each class starts.",
+  "author": "SJTU Class Notify",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "check": "node --check main.js && node --check preload.js && node --check lib/parse.js && node --check renderer/renderer.js && for f in renderer/modules/*.js; do node --check \"$f\" || exit 1; done"
+  },
+  "dependencies": {
+    "html2canvas": "^1.4.1",
+    "pdfjs-dist": "^3.11.174",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "electron": "^31.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.sjtu.classnotify",
+    "productName": "SJTU Class Notify",
+    "npmRebuild": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "node_modules/pdfjs-dist/**/*",
+      "node_modules/xlsx/**/*",
+      "node_modules/html2canvas/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "assets/icon.png"
+    }
+  }
+}

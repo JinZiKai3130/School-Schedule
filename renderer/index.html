@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>SJTU Class Notify</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <!-- Custom draggable title bar -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <span class="drag-area">
+          <span class="dot dot-red" id="btnClose" title="关闭"></span>
+          <span class="dot dot-yellow" id="btnMin" title="最小化"></span>
+          <span class="dot dot-green" id="btnTop" title="置顶"></span>
+        </span>
+        <span class="date" id="dateLabel">—</span>
+        <span class="dev-badge hidden" id="devBadge" title="模拟时间已启用 — 点击恢复真实时间">DEV <span id="devClock">—</span></span>
+      </div>
+      <div class="titlebar-right no-drag">
+        <button class="icon-btn" id="btnCollapse" title="折叠">▾</button>
+        <button class="icon-btn" id="btnTray" title="隐藏到托盘">≖</button>
+        <button class="icon-btn" id="prevDay" title="前一天">‹</button>
+        <button class="icon-btn" id="todayBtn" title="今天">●</button>
+        <button class="icon-btn" id="nextDay" title="后一天">›</button>
+        <button class="icon-btn" id="settingsBtn" title="设置">⚙</button>
+      </div>
+    </header>
+
+    <!-- Collapsed bar (shown only in collapse mode) -->
+    <div class="collapsed-bar hidden" id="collapsedBar">
+      <span class="collapsed-title">SJTU 课表</span>
+      <span class="collapsed-text" id="collapsedText">—</span>
+    </div>
+
+    <!-- Schedule / import area -->
+    <main class="content" id="content">
+      <!-- Empty state: import drop zone -->
+      <section class="empty" id="emptyState">
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-title">导入课表 PDF</div>
+          <div class="dropzone-hint">拖拽 SJTU 课表 PDF 到此处</div>
+          <div class="dropzone-or">或</div>
+          <button class="btn primary" id="pickBtn">选择文件</button>
+        </div>
+      </section>
+
+      <!-- Populated state: today's classes -->
+      <section class="schedule hidden" id="schedule">
+        <div class="week-bar">
+          <span id="weekLabel">第 — 周</span>
+          <span id="dayLabel">—</span>
+        </div>
+        <ul class="course-list" id="courseList"></ul>
+      </section>
+    </main>
+
+    <!-- Course detail popover (P1-7) -->
+    <div class="overlay hidden" id="detail">
+      <div class="popover">
+        <div class="popover-head">
+          <span id="dName">—</span>
+          <button class="icon-btn" id="dClose" title="关闭">✕</button>
+        </div>
+        <div class="popover-grid">
+          <div><span class="lbl">教师</span><span id="dInstr">—</span></div>
+          <div><span class="lbl">地点</span><span id="dLoc">—</span></div>
+          <div><span class="lbl">节次</span><span id="dPeriod">—</span></div>
+          <div><span class="lbl">时间</span><span id="dTime">—</span></div>
+          <div><span class="lbl">周次</span><span id="dWeeks">—</span></div>
+          <div><span class="lbl">学分</span><span id="dCredits">—</span></div>
+        </div>
+        <label class="field">
+          <span>课程资料链接</span>
+          <input type="text" id="dLink" placeholder="https://..." />
+        </label>
+        <label class="field">
+          <span>备注</span>
+          <textarea id="dNotes" rows="3"></textarea>
+        </label>
+        <div class="popover-foot">
+          <button class="btn primary" id="dSave">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings panel -->
+    <aside class="settings hidden" id="settings">
+      <div class="settings-head">
+        <span>设置</span>
+        <button class="icon-btn" id="closeSettings" title="关闭">✕</button>
+      </div>
+      <div class="settings-body">
+        <button class="btn" id="reimportBtn">重新导入 PDF</button>
+
+        <label class="field">
+          <span>学期开始日期 (第1周周一)</span>
+          <input type="date" id="semesterStart" />
+        </label>
+
+        <label class="field">
+          <span>提前提醒 (分钟, 逗号分隔)</span>
+          <input type="text" id="reminderMinutes" placeholder="10, 5" />
+        </label>
+
+        <label class="field">
+          <span>主题</span>
+          <select id="themeSelect"></select>
+        </label>
+        <div class="field row color-row">
+          <span>主色</span>
+          <input type="color" id="themePrimary" />
+          <span>背景</span>
+          <input type="color" id="themeBg" />
+          <button class="btn" id="themeReset">重置</button>
+        </div>
+
+        <label class="field row">
+          <span>窗口透明度</span>
+          <input type="range" id="opacity" min="0.5" max="1" step="0.02" />
+          <span id="opacityVal"></span>
+        </label>
+
+        <label class="field row">
+          <input type="checkbox" id="alwaysOnTop" />
+          <span>窗口置顶</span>
+        </label>
+
+        <label class="field row">
+          <input type="checkbox" id="launchAtStartup" />
+          <span>开机启动</span>
+        </label>
+
+        <hr class="dev-sep" />
+        <div class="dev">
+          <div class="dev-title">事件 / 调课 (P1-5)</div>
+          <div class="dev-sub">一次性事件</div>
+          <label class="field"><input type="text" id="evTitle" placeholder="标题 (如: 讲座)" /></label>
+          <div class="dev-row">
+            <input type="date" id="evDate" />
+            <input type="time" id="evStart" />
+            <input type="time" id="evEnd" />
+          </div>
+          <label class="field"><input type="text" id="evLoc" placeholder="地点 (可选)" /></label>
+          <button class="btn primary" id="evAdd">添加事件</button>
+
+          <div class="dev-sub">调课 — 从当前查看的日期取课，移到下方日期/时间</div>
+          <label class="field"><select id="rsCourse"></select></label>
+          <div class="dev-row">
+            <input type="date" id="rsDate" />
+            <input type="time" id="rsStart" />
+            <input type="time" id="rsEnd" />
+          </div>
+          <label class="field"><input type="text" id="rsLoc" placeholder="新地点 (可选)" /></label>
+          <button class="btn primary" id="rsAdd">添加调课</button>
+
+          <div class="ev-list" id="evList"></div>
+        </div>
+
+        <hr class="dev-sep" />
+        <div class="dev">
+          <div class="dev-title">导入 / 导出 (P2-10)</div>
+          <div class="dev-row">
+            <button class="btn" id="expJSON">导出 JSON</button>
+            <button class="btn" id="expExcel">导出 Excel</button>
+          </div>
+          <div class="dev-row">
+            <button class="btn" id="expImage">导出周课表图片</button>
+          </div>
+          <div class="dev-row">
+            <button class="btn" id="impJSON">导入 JSON</button>
+            <button class="btn" id="impExcel">导入 Excel</button>
+          </div>
+        </div>
+
+        <hr class="dev-sep" />
+        <div class="dev">
+          <div class="dev-title">开发 / 测试 (Dev)</div>
+          <label class="field">
+            <span>模拟当前时间 (留空 = 真实时间)</span>
+            <input type="datetime-local" id="devNow" step="60" />
+          </label>
+          <div class="dev-row">
+            <button class="btn primary" id="devApply">应用</button>
+            <button class="btn" id="devReset">恢复真实时间</button>
+          </div>
+          <button class="btn" id="devClearReminded">清除提醒记录 (可再次触发)</button>
+          <div class="dev-debug" id="devDebug">—</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Off-screen capture target for weekly image export -->
+    <div class="image-capture hidden" id="imageCapture"></div>
+  </div>
+
+  <!-- html2canvas for image export (P2-10) -->
+  <script src="../node_modules/html2canvas/dist/html2canvas.min.js"></script>
+  <!-- Renderer modules (order matters: helpers exposed by renderer.js are NOT yet
+       available; modules attach to window.App and read App.* lazily at call time). -->
+  <script src="modules/themes.js"></script>
+  <script src="modules/detail.js"></script>
+  <script src="modules/collapse.js"></script>
+  <script src="modules/events.js"></script>
+  <script src="modules/io.js"></script>
+  <script src="modules/shortcuts.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
